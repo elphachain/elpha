@@ -1,0 +1,10 @@
+/node_modules/
+/.env
+/.env.*
+!/.env.example
+/build/
+/.local/
+*.pem
+*.key
+*.journal
+*.journal.lock

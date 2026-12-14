@@ -1,0 +1,36 @@
+{
+  "name": "elphachain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "repository": "https://github.com/elphachain/elpha.git",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/compile.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
+    "deploy": "node --env-file-if-exists=.env scripts/deploy.mjs",
+    "helper": "node --env-file-if-exists=.env src/helper.mjs",
+    "gateway": "node --env-file-if-exists=.env src/gateway.mjs",
+    "demo": "node scripts/demo.mjs",
+    "security": "node --env-file-if-exists=.env scripts/security.mjs",
+    "committee": "node --env-file-if-exists=.env scripts/committee.mjs",
+    "mining-alias": "node scripts/mining-alias.mjs",
+    "helper-registry": "node --env-file-if-exists=.env scripts/helper-registry.mjs",
+    "set-cleaner": "node scripts/set-cleaner.mjs"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "solc": "0.8.28"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.2"
+    }
+  }
+}
