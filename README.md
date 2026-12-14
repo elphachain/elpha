@@ -1,19 +1,19 @@
-# Elpha (ELP)
+# Elpha (ELPHA)
 
-Elpha is a mineable ERC-20 token on BNB Smart Chain. RandomX miners and pools generate `rx/0` work and independent helpers certify valid work before the settlement contract mints ELP directly to reward wallets. Senders pay normal BNB network gas for ELP transfers. The relayer pays the BNB gas for mining settlement, so reward recipients can start with empty wallets. [BNB Smart Chain developer guide](https://docs.bnbchain.org/bnb-smart-chain/developers/quick-guide/)
+Elpha is a mineable ERC-20 token on BNB Smart Chain. RandomX miners and pools generate `rx/0` work and independent helpers certify valid work before the settlement contract mints ELPHA directly to reward wallets. Senders pay normal BNB network gas for ELPHA transfers. The relayer pays the BNB gas for mining settlement, so reward recipients can start with empty wallets. [BNB Smart Chain developer guide](https://docs.bnbchain.org/bnb-smart-chain/developers/quick-guide/)
 
 | Parameter | Rule |
 | --- | --- |
-| Symbol | ELP |
-| Issuance cap | 700,000,000 ELP, with 18 decimals and zero genesis supply |
+| Symbol | ELPHA |
+| Issuance cap | 700,000,000 ELPHA, with 18 decimals and zero genesis supply |
 | Target mining interval | 120 seconds, retargeted every 32 accepted mining blocks |
-| Full block reward | 300 ELP |
-| Miner | 150 ELP directly to the BSC payout address in the mining proof |
-| Online helpers | 110 ELP shared by the helpers whose signatures are included in the settled block |
-| Cleaner | 40 ELP directly to the public BSC address configured at deployment |
-| Helper bond | 10,000 ELP locked per regular committee member |
+| Full block reward | 300 ELPHA |
+| Miner | 150 ELPHA directly to the BSC payout address in the mining proof |
+| Online helpers | 110 ELPHA shared by the helpers whose signatures are included in the settled block |
+| Cleaner | 40 ELPHA directly to the public BSC address configured at deployment |
+| Helper bond | 10,000 ELPHA locked per regular committee member |
 | Bootstrap | Up to 2,000 mining blocks before a bonded committee is required |
-| Final block | The remaining 100 ELP follows the same proportions, with rounding in base units |
+| Final block | The remaining 100 ELPHA follows the same proportions, with rounding in base units |
 
 ## Run the local rehearsal
 
@@ -32,7 +32,7 @@ For custom builds, `RANDOMX_SOURCE` selects a source checkout and `RANDOMX_LIB` 
 ## Deploy and operate on BSC testnet
 
 1. Copy `.env.example` to `.env` and restrict it to the service account. Set a BSC testnet RPC, chain ID `97`, four or more independent initial helper addresses, the [cleaner’s public BSC address](#set-the-cleaner-address), and a testnet-funded deployment wallet. Key files contain one `0x`-prefixed private key and should have mode `0600`. The deployment requires nonzero, distinct helper addresses and a valid mining target. BSC mainnet uses chain ID `56`. [BNB Smart Chain network information](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/)
-2. Run `npm run build` and `npm run deploy`. Save the reported address as `ELP_CONTRACT`. Supply is zero until a certified mining block settles.
+2. Run `npm run build` and `npm run deploy`. Save the reported address as `ELP_CONTRACT`. Supply is zero until a certified mining block settles. The contract sets the ticker at deployment. Contracts already deployed with `ELP` keep that ticker on-chain.
 3. Run `npm run helper` on each helper's host. Give each host its own key, a durable `ELP_HELPER_JOURNAL`, and an independent BSC RPC. Use a randomly generated `ELP_HELPER_TOKEN` of at least 32 characters. The gateway uses the same token to request signatures over HTTPS. Loopback HTTP is available for local testing and private tunnels.
 4. Set `ELP_HELPERS` to the comma-separated helper endpoint URLs on the gateway. Configure the relayer key separately with testnet BNB for settlement gas and run `npm run gateway`. The gateway binds to loopback by default. Set `ELP_STRATUM_HOST` and `ELP_STRATUM_PORT` to configure the listener. A non-loopback listener requires TLS. A private tunnel or TLS reverse proxy can use the existing loopback listener.
 5. Mine using the receiving BSC wallet address as the XMRig username. The password field is a Stratum placeholder.
@@ -42,11 +42,11 @@ xmrig --url 127.0.0.1:3333 --algo rx/0 \
   --user YOUR_BSC_WALLET_ADDRESS --pass x --keepalive
 ```
 
-A Stratum acceptance means the gateway received valid work. BSC settlement establishes the payout. Import the ELP contract in a BSC wallet and verify its `BlockMined` and `HelperPaid` events to confirm a reward.
+A Stratum acceptance means the gateway received valid work. BSC settlement establishes the payout. Import the ELPHA contract in a BSC wallet and verify its `BlockMined` and `HelperPaid` events to confirm a reward.
 
 ## Verification and trust
 
-- Elpha mining heights are a separate sequence settled as transactions on BSC. The contract commits each accepted mine to the prior ELP block, the eligible mining round, the RandomX seed and target, the miner, and the exact nonce and digest. Proofs bind to the BSC chain ID and contract address. Only the next valid height can settle.
+- Elpha mining heights are a separate sequence settled as transactions on BSC. The contract commits each accepted mine to the prior ELPHA block, the eligible mining round, the RandomX seed and target, the miner, and the exact nonce and digest. Proofs bind to the BSC chain ID and contract address. Only the next valid height can settle.
 - The verifier builds the full RandomX blob from canonical work and recomputes the submitted hash. The miner-specific commitment and per-job salt prevent relabelling a solution for a different payout address. Helpers check the BSC tip again after hashing and durably record their first signature for a height and round. Keep the journal with the key and operate each key from a single helper instance.
 - The contract uses BSC timestamps for mining rounds and retargeting. The committee starts with 4 to 16 independent signing addresses. A certificate needs strictly more than two thirds of the configured keys. With four helpers, three can issue a block. When the quorum is offline or divided, issuance waits until a new round can be certified. Previously settled blocks follow BSC finality and the checkpoint rules below.
 - BSC checks the signature certificate and the submitted digest's numerical target. The helper quorum is trusted to perform RandomX verification off-chain. A colluding quorum could certify invalid computation, so separate operators and independently controlled keys are part of the security model. The cleaner wallet is fixed at deployment. Helper membership changes use the timelocked rotation below. Preserve the signing keys and their durable journals. If recovery leaves a `.lock` file, verify the old signer process is stopped and the journal is intact before removing that file.
@@ -57,7 +57,7 @@ Project repository: [elphachain/elpha](https://github.com/elphachain/elpha).
 
 ## Checkpoints and emergency mining control
 
-Elpha records a checkpoint at genesis, every 32 accepted ELP blocks, and at the supply cap. Each checkpoint links to the previous checkpoint and commits to the accepted ELP head, the BSC anchor block, the next difficulty and RandomX seed, and cumulative supply. New mining work and helper signatures bind to the latest on-chain checkpoint and the current mining security epoch. View the record with `checkpoints(height)` or the `CheckpointRecorded` event.
+Elpha records a checkpoint at genesis, every 32 accepted ELPHA blocks, and at the supply cap. Each checkpoint links to the previous checkpoint and commits to the accepted ELPHA head, the BSC anchor block, the next difficulty and RandomX seed, and cumulative supply. New mining work and helper signatures bind to the latest on-chain checkpoint and the current mining security epoch. View the record with `checkpoints(height)` or the `CheckpointRecorded` event.
 
 Helpers read the checkpoint from a BSC `finalized` block and verify its digest and BSC anchor. They keep the latest verified checkpoint in their durable signing journals. They stop signing when a node falls behind the saved checkpoint, contradicts finalized history, or reports finality more than 120 seconds behind its head. Configure `ELP_CHECKPOINT_WITNESS_RPC` with a separate RPC provider to require matching state at a common finalized block. On a new host, set `ELP_PINNED_CHECKPOINT_HEIGHT` and `ELP_PINNED_CHECKPOINT_HASH` from a checkpoint you verified independently. This protects against accepting a conflicting history on first startup. [BSC finality and RPC reference](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/bsc-api-list/)
 
@@ -106,7 +106,7 @@ Elpha uses standard **RandomX `rx/0`** and CryptoNote Stratum. Direct miners can
 
 ### Daemon mining
 
-The gateway also serves mining RPC on `127.0.0.1:18081` by default. XMRig daemon mode validates the shape of its username as a CryptoNote address. Generate an Elpha daemon label from your BSC payout address for that mode. The label is a testnet-format identifier for use as a mining username. The embedded BSC address receives the ELP.
+The gateway also serves mining RPC on `127.0.0.1:18081` by default. XMRig daemon mode validates the shape of its username as a CryptoNote address. Generate an Elpha daemon label from your BSC payout address for that mode. The label is a testnet-format identifier for use as a mining username. The embedded BSC address receives the ELPHA.
 
 ```sh
 ELP_LABEL=$(npm run -s mining-alias -- YOUR_BSC_PAYOUT_ADDRESS)
@@ -121,8 +121,8 @@ Send JSON-RPC 2.0 requests to `/json_rpc`. The gateway supports `get_block_templ
 
 - Request a template with a BSC `wallet_address` or Elpha daemon label. `reserve_size` accepts up to 32 bytes. A pool may change the nonce and reserved bytes, rebuild the CryptoNote hashing blob, and submit the entire `blocktemplate_blob` with the selected values. Each pool tracks its own shares. Send only network-difficulty work back to Elpha.
 - Use `elp_get_work` and `elp_submit_work` for asynchronous adapters. Submit the returned `job_id`, four-byte hex `nonce` as stored in the blob, optional 32-byte hex `extra_nonce`, and optional 32-byte hex `result`. The gateway recalculates RandomX and passes valid proofs through the same helper quorum as direct Stratum work. A queued candidate returns `height` and `blockId`. Poll `elp_get_block_status` with `height` and `block_id` for pending, included, finalized, or superseded status. Pass the receipt’s `round` and `securityEpoch` as `round` and `security_epoch` to detect expiration after a gateway restart. A candidate without a matching receipt is reported as unknown until its block is indexed. `submit_block` reports success after on-chain inclusion.
-- Template polling `hash` and `top_block_hash` track the current work round so clients refresh even when the ELP height stays the same. The `elp_head_hash` field and indexed block headers report the actual Elpha chain hashes. Header lookups distinguish inclusion from BSC finality. Use `elp_reward_wei` for exact ELP units with 18 decimals. The compatibility `reward` and `expected_reward` fields use 12 decimals for CryptoNote tools.
-- A mining pool receives the 150 ELP miner allocation in the BSC address used to request its work. Its payout scheduler should distribute workers' shares using ELP transfers on BSC, with BNB gas. Pools whose software assumes a specific coin's addresses, wallet RPC, or RandomX variant require an Elpha adapter.
+- Template polling `hash` and `top_block_hash` track the current work round so clients refresh even when the ELPHA height stays the same. The `elp_head_hash` field and indexed block headers report the actual Elpha chain hashes. Header lookups distinguish inclusion from BSC finality. Use `elp_reward_wei` for exact ELPHA units with 18 decimals. The compatibility `reward` and `expected_reward` fields use 12 decimals for CryptoNote tools.
+- A mining pool receives the 150 ELPHA miner allocation in the BSC address used to request its work. Its payout scheduler should distribute workers' shares using ELPHA transfers on BSC, with BNB gas. Pools whose software assumes a specific coin's addresses, wallet RPC, or RandomX variant require an Elpha adapter.
 
 Local verification supports `npm run demo -- --daemon` and `XMRIG_PROXY_BIN=/path/to/xmrig-proxy npm run demo -- --proxy`. Combine `--proxy --daemon` to exercise daemon templates through the proxy’s extranonce mode. Set `XMRIG_BIN` to an XMRig executable for the rehearsal. The 32-byte extranonce, archived block headers and helper registry are included in the version 5 contract. Use this version for the public deployment.
 
@@ -135,11 +135,11 @@ Use the cleaner’s public wallet or treasury address on BNB Smart Chain. Set it
 npm run set-cleaner -- YOUR_PUBLIC_BSC_ADDRESS
 ```
 
-The address receives 40 ELP for each full mining block. The deploy command prints the address recorded by the deployed contract. That recipient is fixed in the deployed contract. Changing `.env` affects future deployments. The cleaner’s private key stays with its owner.
+The address receives 40 ELPHA for each full mining block. The deploy command prints the address recorded by the deployed contract. That recipient is fixed in the deployed contract. Changing `.env` affects future deployments. The cleaner’s private key stays with its owner.
 
 ## Register a helper
 
-A regular committee member locks exactly **10,000 ELP** in the contract from the same BSC wallet it uses for helper signatures. The registration transaction uses BNB for network gas. Wallets can register themselves. Registration makes the wallet eligible for the existing quorum-approved committee rotation. Mining rewards go to active helpers whose signatures are included in a settled block. [BNB Smart Chain gas reference](https://docs.bnbchain.org/bnb-smart-chain/developers/quick-guide/)
+A regular committee member locks exactly **10,000 ELPHA** in the contract from the same BSC wallet it uses for helper signatures. The registration transaction uses BNB for network gas. Wallets can register themselves. Registration makes the wallet eligible for the existing quorum-approved committee rotation. Mining rewards go to active helpers whose signatures are included in a settled block. [BNB Smart Chain gas reference](https://docs.bnbchain.org/bnb-smart-chain/developers/quick-guide/)
 
 Configure `ELP_CONTRACT`, the BSC RPC and chain ID, and a local `ELP_HELPER_KEY_FILE` for the helper wallet. Run:
 
@@ -148,7 +148,7 @@ npm run -s helper-registry -- status YOUR_PUBLIC_BSC_ADDRESS
 npm run -s helper-registry -- register
 ```
 
-A wallet that supports direct contract calls can use `registerHelper()` from the helper account. Registration locks the exact bond in one transaction. The status command shows spendable ELP, bonded ELP, committee membership, exit eligibility, and the remaining bootstrap allowance.
+A wallet that supports direct contract calls can use `registerHelper()` from the helper account. Registration locks the exact bond in one transaction. The status command reports the on-chain `symbol`, spendable and bonded amounts, committee membership, exit eligibility, and the remaining bootstrap allowance.
 
 To release a bond, rotate the active helper out of the committee, then run `request-exit`. The wallet can withdraw after **seven days**, or cancel its exit while the bond remains on deposit. A registered candidate outside the active committee can request an exit directly. An exiting candidate cannot be admitted until it cancels the exit or registers again after withdrawal. The bond stays in escrow while the helper is active.
 
@@ -159,4 +159,4 @@ npm run -s helper-registry -- withdraw
 npm run -s helper-registry -- cancel-exit
 ```
 
-Elpha starts with zero ELP supply. The initial committee can certify at most **2,000 mining blocks** while ELP enters circulation. Before that limit, the active quorum can schedule a fully bonded committee. If the initial roster all registers, the same roster can complete the transition through the normal 24-hour rotation. If the limit arrives first, mining waits for the bonded committee to activate. Existing balances remain transferable. Once activated, future committees always require bonded members.
+Elpha starts with zero ELPHA supply. The initial committee can certify at most **2,000 mining blocks** while ELPHA enters circulation. Before that limit, the active quorum can schedule a fully bonded committee. If the initial roster all registers, the same roster can complete the transition through the normal 24-hour rotation. If the limit arrives first, mining waits for the bonded committee to activate. Existing balances remain transferable. Once activated, future committees always require bonded members.

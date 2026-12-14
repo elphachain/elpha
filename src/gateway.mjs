@@ -158,7 +158,7 @@ export async function startGateway({ contract, identity, randomx, helperUrls, to
       // Preserve the chosen candidate until the round changes even if broadcast is ambiguous.
       pending.submitted = true;
       const tx = await contract.finalize(work, signatures);
-      log.info(`Submitted ELP block ${work.height} with ${signatures.length} helper attestations. ${tx.hash}`);
+      log.info(`Submitted Elpha block ${work.height} with ${signatures.length} helper attestations. ${tx.hash}`);
     } catch (error) {
       verifiedKey = null;
       for (const client of peers) client.socket.destroy();

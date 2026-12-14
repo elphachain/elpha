@@ -72,7 +72,8 @@ export async function connect(config = process.env) {
     if (chainId !== BigInt(value('ELP_CHAIN_ID', config))) throw Error('Wrong settlement chain');
     const address = getAddress(value('ELP_CONTRACT', config));
     const contract = new Contract(address, (await loadArtifact()).abi, provider);
-    if (await contract.CAP() !== 700_000_000n * 10n ** 18n || await contract.symbol() !== 'ELP' ||
+    const symbol = await contract.symbol();
+    if (await contract.CAP() !== 700_000_000n * 10n ** 18n || !['ELPHA', 'ELP'].includes(symbol) ||
         await contract.TARGET_SECONDS() !== 120n || await contract.CHECKPOINT_BLOCKS() !== 32n || await contract.ROTATION_DELAY() !== 86400n ||
         await contract.HELPER_BOND() !== 10_000n * 10n ** 18n || (await contract.eip712Domain()).version !== '5')
       throw Error('Wrong Elpha contract');

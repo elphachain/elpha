@@ -133,7 +133,7 @@ contract Elpha is ERC20, HelperCommittee {
     );
 
     constructor(address cleanerAddress, address[] memory helpers, uint64 initialTarget)
-        ERC20("Elpha", "ELP") HelperCommittee(helpers)
+        ERC20("Elpha", "ELPHA") HelperCommittee(helpers)
     {
         if (cleanerAddress == address(0) || cleanerAddress == address(this) || initialTarget == 0 || initialTarget > EASIEST_TARGET)
             revert BadConfiguration();
@@ -265,7 +265,7 @@ contract Elpha is ERC20, HelperCommittee {
         uint256 balance = balanceOf(msg.sender);
         if (balance < HELPER_BOND) revert InsufficientHelperBond(balance, HELPER_BOND);
         helperBonds[msg.sender] = HelperBond(uint64(block.timestamp), 0);
-        // Only explicit registrations may deposit ELP into the contract's bond escrow.
+        // Only explicit registrations may deposit tokens into the contract's bond escrow.
         super._update(msg.sender, address(this), HELPER_BOND);
         emit HelperRegistered(msg.sender, HELPER_BOND);
     }

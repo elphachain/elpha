@@ -132,9 +132,10 @@ try {
   const { result } = await response.json();
   assert.equal(result.block_header.hash, (await contract.head()).slice(2));
   assert.equal(result.block_header.elp_reward_wei, parseEther('150').toString());
-  console.log(`XMRig mined a RandomX block over ${route}. The miner received 150 ELP with zero native gas balance.`);
-  console.log('Three online helpers split 110 ELP, the offline helper got 0 ELP, and the cleaner got 40 ELP.');
-  console.log('An ELP transfer required native gas from the sending wallet.');
+  const symbol = await contract.symbol();
+  console.log(`XMRig mined a RandomX block over ${route}. The miner received 150 ${symbol} with zero native gas balance.`);
+  console.log(`Three online helpers split 110 ${symbol}, the offline helper got 0 ${symbol}, and the cleaner got 40 ${symbol}.`);
+  console.log(`An ${symbol} transfer required native gas from the sending wallet.`);
 } catch (error) {
   if (output) console.error(output);
   console.error(error);

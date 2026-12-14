@@ -56,7 +56,7 @@ try {
     const registrations = await Promise.all(helpers.map((helper) =>
       callAtBlock(contract, 'helperRegistration', [helper], state.block)));
     const missing = helpers.filter((_, index) => !registrations[index].eligible);
-    if (missing.length) throw Error(`Register an eligible 10,000 ELP bond for ${missing.join(', ')}`);
+    if (missing.length) throw Error(`Register an eligible 10,000 ${await contract.symbol()} bond for ${missing.join(', ')}`);
   }
 
   if (command === 'status') {

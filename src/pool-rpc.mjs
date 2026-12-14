@@ -108,13 +108,13 @@ export async function startPoolRPC({ contract, identity, engine, host = '127.0.0
   async function blockHeader(height) {
     const tip = await miningState(contract);
     height ??= tip.height - 1n;
-    if (height >= tip.height) throw Error('ELP block height is not mined');
+    if (height >= tip.height) throw Error('Elpha block height is not mined');
     const [record, parent, finalized] = await Promise.all([
       callAtBlock(contract, 'miningHeaders', [height], tip.block),
       height ? callAtBlock(contract, 'miningHeaders', [height - 1n], tip.block) : null,
       provider.getBlock('finalized'),
     ]);
-    if (record.id === ZeroHash) throw Error('ELP block header is unavailable');
+    if (record.id === ZeroHash) throw Error('Elpha block header is unavailable');
     let included = false;
     if (finalized?.hash) {
       try {
@@ -183,7 +183,7 @@ export async function startPoolRPC({ contract, identity, engine, host = '127.0.0
           if (result.status === 'expired') throw Error('The proof expired before settlement');
           await delay(1000, undefined, { signal });
         }
-        const error = Error('ELP proof is awaiting settlement. Query elp_get_block_status.');
+        const error = Error('Elpha proof is awaiting settlement. Query elp_get_block_status.');
         error.receipt = receipt;
         throw error;
       }

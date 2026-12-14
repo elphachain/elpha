@@ -10,12 +10,13 @@ const actions = {
 
 async function report(contract, address) {
   const state = await miningState(contract);
-  const [record, balance, required] = await Promise.all([
+  const [record, balance, required, [symbol]] = await Promise.all([
     callAtBlock(contract, 'helperRegistration', [address], state.block),
     callAtBlock(contract, 'balanceOf', [address], state.block),
     callAtBlock(contract, 'HELPER_BOND', [], state.block),
+    callAtBlock(contract, 'symbol', [], state.block),
   ]);
-  return { address, spendableELP: formatEther(balance[0]), bondedELP: formatEther(record.bonded),
+  return { address, symbol, spendableELP: formatEther(balance[0]), bondedELP: formatEther(record.bonded),
     requiredBondELP: formatEther(required[0]), active: record.active, eligible: record.eligible,
     registeredAt: record.registeredAt ? new Date(Number(record.registeredAt) * 1000).toISOString() : null,
     withdrawalAvailableAt: record.withdrawalAt ? new Date(Number(record.withdrawalAt) * 1000).toISOString() : null,

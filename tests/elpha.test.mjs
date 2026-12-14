@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { AbiCoder, ContractFactory, TypedDataEncoder, ZeroHash, keccak256, parseEther, toBeHex } from 'ethers';
 import { chainId, startLocalChain } from '../scripts/local-chain.mjs';
-import { CONTROL_TYPE, blockDigest, committeeHash, domain, loadArtifact, miningState, normalizeHelpers, powBlob, score } from '../src/protocol.mjs';
+import { CONTROL_TYPE, blockDigest, committeeHash, connect, domain, loadArtifact, miningState, normalizeHelpers, powBlob, score } from '../src/protocol.mjs';
 
 import { CheckpointGuard, checkpointDigest } from '../src/checkpoints.mjs';
 import { startPoolRPC } from '../src/pool-rpc.mjs';
@@ -61,6 +61,17 @@ async function certify(contract, work, helpers = members.slice(0, 3)) {
   return helpers.map(({ signingKey }) => signingKey.sign(digest).serialized);
 }
 
+test('a new deployment publishes ELPHA metadata and the operator tools connect to it', async (t) => {
+  const token = await deploy();
+  const connection = await connect({
+    ELP_RPC_URL: chain.url, ELP_CHAIN_ID: String(chainId), ELP_CONTRACT: await token.getAddress(),
+  });
+  t.after(() => connection.provider.destroy());
+  assert.equal(await connection.contract.name(), 'Elpha');
+  assert.equal(await connection.contract.symbol(), 'ELPHA');
+  assert.equal(await connection.contract.decimals(), 18n);
+});
+
 test('quorum binds work and the fresh canonical pool header is available before the gateway refreshes', async (t) => {
   const token = await deploy();
   assert.equal(await token.totalSupply(), 0n);
@@ -106,7 +117,7 @@ test('quorum binds work and the fresh canonical pool header is available before 
   await assert.rejects(() => token.finalize.staticCall(work, signatures), /StaleWork/);
 });
 
-test('partial final block stops minting at exactly 700 million ELP', async () => {
+test('partial final block stops minting at exactly 700 million ELPHA', async () => {
   const token = await deploy();
   const cap = parseEther('700000000');
   const slot = artifact.storageLayout.storage.find(({ label }) => label === '_totalSupply').slot;
@@ -285,7 +296,7 @@ test('helper rotation requires outgoing and incoming quorums, a delay, and a fre
 });
 
 
-test('registration escrows exactly 10000 ELP and a withdrawn bond returns only after the cooldown', async () => {
+test('registration escrows exactly 10000 ELPHA and a withdrawn bond returns only after the cooldown', async () => {
   const token = await deploy();
   const helper = otherHelpers[0];
   const client = token.connect(helper);

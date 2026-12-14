@@ -17,7 +17,7 @@ try {
   console.log(`ELP_CONTRACT=${await contract.getAddress()}`);
   console.log(`Cleaner receiving the development reward: ${await contract.cleaner()}`);
   console.log(`Bootstrap mining blocks available: ${await contract.bootstrapBlocksRemaining()}`);
-  console.log('The first regular committee must lock 10,000 ELP per helper.');
+  console.log(`The first regular committee must lock 10,000 ${await contract.symbol()} per helper.`);
   console.log(`Attestations required: ${await contract.quorum()} of ${await contract.helperCount()}`);
 } catch (error) {
   console.error('Deployment stopped:', error.shortMessage ?? error.message);
