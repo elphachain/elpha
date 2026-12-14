@@ -17,16 +17,17 @@ Elpha is a mineable ERC-20 token on BNB Smart Chain. RandomX miners and pools ge
 
 ## Run the local rehearsal
 
-Requirements are Node.js 22 or later, a C++ compiler, CMake, a RandomX source checkout, and XMRig. The rehearsal starts a local Anvil chain and uses temporary accounts. [RandomX reference implementation](https://github.com/tevador/RandomX) · [XMRig algorithms](https://xmrig.com/docs/algorithms) · [Anvil](https://getfoundry.sh/anvil/)
+Building from a Git clone requires Git, Node.js 22 or later, CMake, and C and C++ compilers. `npm run build` automatically initializes the `vendor/RandomX` submodule at the pinned v1.2.3 revision and compiles the native verifier. Use `npm run build:randomx` to build just the verifier. `npm test` runs the full build before testing. [Pinned RandomX source](https://github.com/tevador/RandomX/tree/12f2c2ffe2108d6cf54c391fee33c8bc3646cdab)
+
+The mining rehearsal requires XMRig. It starts a local Anvil chain and uses temporary accounts. [XMRig algorithms](https://xmrig.com/docs/algorithms) · [Anvil](https://getfoundry.sh/anvil/)
 
 ```sh
 npm ci
 npm test
-RANDOMX_SOURCE=/path/to/RandomX scripts/build-randomx.sh
 XMRIG_BIN=/path/to/xmrig npm run demo
 ```
 
-`RANDOMX_LIB` can point to an existing compatible `librandomx.a`. `ANVIL_BIN` selects an installed Anvil executable when a bundled platform binary is unavailable. The rehearsal verifies a real XMRig proof and direct settlement to a miner with no gas, three paid helpers, one offline helper earning zero, the cleaner payout, and a transfer funded by the sender.
+For custom builds, `RANDOMX_SOURCE` selects a source checkout and `RANDOMX_LIB` can point to an existing compatible `librandomx.a`. `ANVIL_BIN` selects an installed Anvil executable when a bundled platform binary is unavailable. The rehearsal verifies a real XMRig proof and direct settlement to a miner with no gas, three paid helpers, one offline helper earning zero, the cleaner payout, and a transfer funded by the sender.
 
 ## Deploy and operate on BSC testnet
 

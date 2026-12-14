@@ -8,7 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/compile.mjs",
+    "build": "node scripts/compile.mjs && npm run build:randomx",
+    "build:randomx": "bash scripts/build-randomx.sh",
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "deploy": "node --env-file-if-exists=.env scripts/deploy.mjs",
     "helper": "node --env-file-if-exists=.env src/helper.mjs",
