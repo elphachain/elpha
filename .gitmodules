@@ -1,3 +1,6 @@
 [submodule "vendor/RandomX"]
 	path = vendor/RandomX
 	url = https://github.com/tevador/RandomX.git
+[submodule "vendor/CartesiStep"]
+	path = vendor/CartesiStep
+	url = https://github.com/cartesi/machine-solidity-step.git

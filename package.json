@@ -10,8 +10,13 @@
   "scripts": {
     "build": "node scripts/compile.mjs && npm run build:randomx",
     "build:randomx": "bash scripts/build-randomx.sh",
+    "build:cartesi-step": "node scripts/compile-cartesi.mjs",
+    "build:randomx-guest": "bash scripts/build-randomx-guest.sh",
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:cartesi": "node tests/cartesi-smoke.mjs",
     "deploy": "node --env-file-if-exists=.env scripts/deploy.mjs",
+    "deploy:optimistic": "node --env-file-if-exists=.env scripts/deploy.mjs --optimistic",
+    "fraud": "node --env-file-if-exists=.env scripts/fraud.mjs",
     "helper": "node --env-file-if-exists=.env src/helper.mjs",
     "gateway": "node --env-file-if-exists=.env src/gateway.mjs",
     "demo": "node scripts/demo.mjs",
@@ -27,7 +32,8 @@
   },
   "devDependencies": {
     "@foundry-rs/anvil": "1.7.1",
-    "solc": "0.8.28"
+    "solc": "0.8.28",
+    "solc-cartesi": "npm:solc@0.8.30"
   },
   "overrides": {
     "ethers": {

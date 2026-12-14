@@ -212,19 +212,25 @@ contract Elpha is ERC20, HelperCommittee {
         emit MiningControlChanged(securityEpoch, control.pause, checkpointHash);
     }
 
-    function finalize(MinedBlock calldata work, bytes[] calldata signatures) external {
+    function finalize(MinedBlock calldata work, bytes[] calldata signatures) external virtual {
+        validateWork(work);
+        bytes32 id = blockDigest(work);
+        mintWork(work, id, committeeSigners(id, signatures));
+    }
+
+    function validateWork(MinedBlock calldata work) internal view {
         if (miningPaused()) revert MiningPaused();
         if (bootstrapCommittee && bootstrapBlocksRemaining() == 0) revert BootstrapLimitReached();
-        uint256 remaining = CAP - totalSupply();
-        if (remaining == 0) revert MiningComplete();
+        if (totalSupply() == CAP) revert MiningComplete();
         if (work.height != height + 1 || work.parent != head || work.round != currentRound() ||
             work.timestamp != roundStartedAt + work.round * TARGET_SECONDS || work.target != target || work.seed != seed || work.checkpoint != checkpointHash ||
             work.securityEpoch != securityEpoch || work.miner == address(0) || work.miner == address(this)) revert StaleWork();
         if (block.timestamp < roundStartedAt + MIN_SECONDS) revert TooEarly();
         if (powScore(work.powHash) >= target) revert BelowDifficulty();
-        bytes32 id = blockDigest(work);
-        address[] memory signers = committeeSigners(id, signatures);
+    }
 
+    function mintWork(MinedBlock calldata work, bytes32 id, address[] memory signers) internal {
+        uint256 remaining = CAP - totalSupply();
         height = work.height;
         head = id;
         lastMinedAt = uint64(block.timestamp);

@@ -54,6 +54,57 @@ A Stratum acceptance means the gateway received valid work. BSC settlement estab
 
 Project repository: [elphachain/elpha](https://github.com/elphachain/elpha).
 
+## Optimistic RandomX settlement on testnet
+
+The `OptimisticElpha` contract accepts a bonded announcement for the next mining block. The announcement publishes the canonical 32-byte seed, 76-byte mining blob, result, and initial machine state. Helpers replay the guest and sign the claim ID, block ID, relayer address, and machine states. Certification publishes the terminal state and starts the challenge window. The trace deadline is independent of the original mining round. Settlement waits until the challenge window closes and every open challenge is resolved.
+
+Anyone can post a BNB challenge bond. The relayer posts the machine state at the midpoint, and the challenger selects the half it disputes. At a one-instruction interval, either side can submit an access-log witness for the pinned Cartesi stepper to verify. A missing relayer response or step witness rejects the claim. A missing challenger choice forfeits the challenger’s bond. A successful challenger recovers their deposit and receives half the slashed relayer and signer bonds. The other half stays permanently locked in the contract, so a self-challenge cannot recover it. This model depends on an independent participant watching claims and submitting challenges and moves before their deadlines. [Cartesi one-step verification](https://docs.cartesi.io/fraud-proofs/fraud-proof-basics/state-transition-function/)
+
+The optimistic deployment supports local chains and BSC testnet. It processes one pending claim at a time, so challenge windows and disputes add to the time between payouts. Use the claim CLI to replay the guest, certify, propose, challenge, and settle testnet work. The automatic mining gateway uses the legacy settlement path. Before a public rollout, measure witness gas and replay time at full difficulty, automate watch and response coverage, and review the guest snapshot and bond parameters independently.
+
+### Build and prepare the guest
+
+Use the Cartesi Machine v0.22.0 Lua bindings and CLI, a RISC-V Linux C and C++ toolchain, `mkfs.ext2`, and a Cartesi kernel. The snapshot pins the guest program, kernel, and memory layout for every claim. Share the same cycle-zero snapshot with each helper and challenger, who can recompute the template root. [Cartesi emulator v0.22.0](https://github.com/cartesi/machine-emulator/releases/tag/v0.22.0) · [Cartesi kernel v0.21.0](https://github.com/cartesi/machine-linux-image/releases/tag/v0.21.0)
+
+```sh
+npm ci
+npm run build
+npm run build:cartesi-step
+npm run build:randomx-guest
+bash scripts/build-trace-machine.sh /path/to/cartesi-linux.bin build/randomx-machine
+lua5.4 verifier/trace.lua template build/randomx-machine > build/randomx-template.json
+```
+
+Run `ELP_TRACE_SNAPSHOT=build/randomx-machine npm run test:cartesi` to rehearse the complete claim and payout on an isolated Anvil chain. This includes one full RandomX replay inside Cartesi and can take several minutes.
+
+In addition to the normal deployment settings, set `ELP_TRACE_TEMPLATE` to the template JSON path and `ELP_TRACE_BITS` to the base-2 logarithm of the fixed trace length. Set `ELP_TRACE_SECONDS`, `ELP_CHALLENGE_SECONDS`, and `ELP_DISPUTE_MOVE_SECONDS` for trace certification, challenge entry, and each dispute move. Set the decimal BNB terms `ELP_CLAIM_BOND_BNB`, `ELP_SIGNER_BOND_BNB`, and `ELP_CHALLENGE_BOND_BNB`. Set `ELP_DISPUTE_KEY_FILE` to the funded key used for the current relayer, signer stake deposit, or challenger action. Run `npm run deploy:optimistic` and use its `ELP_CONTRACT` address.
+
+### Submit and dispute a claim
+
+Export the candidate's `MinedBlock` as `work.json` with its actual RandomX `powHash`. `npm run -s fraud -- work MINER SALT NONCE HASH` formats those fields against the current mining round. Announce the candidate within that round. The command reports its claim ID. Each helper replays the published input independently and signs its own result JSON. Use the deployment's trace length in all replays. For `ELP_TRACE_BITS=60`, the trace length is `1152921504606846976`.
+
+```sh
+npm run -s fraud -- announce work.json
+npm run -s fraud -- input work.json > input.bin
+lua5.4 verifier/trace.lua result build/randomx-machine input.bin 1152921504606846976 > result.json
+npm run -s fraud -- stake AMOUNT_IN_BNB
+npm run -s fraud -- sign CLAIM_ID result.json > helper-a.json
+npm run -s fraud -- certify CLAIM_ID result.json helper-a.json helper-b.json helper-c.json
+```
+
+Use `ELP_HELPER_KEY_FILE` for the signature. For a four-helper committee, a quorum requires three separate signatures. The signer stake deposit comes from the same address as its signature. The `announce` and `certify` commands use the relayer's `ELP_DISPUTE_KEY_FILE`. If the relayer misses the trace deadline, `fraud -- expire CLAIM_ID` forfeits the claim bond and reopens mining at that height.
+
+Helpers and challengers can recover the original 108-byte input directly from the announcement receipt with `npm run -s fraud -- input-claim CLAIM_ID ANNOUNCEMENT_TX_HASH > input.bin`.
+
+Use `npm run -s fraud -- challenge CLAIM_ID` from a challenger key and read the interval with `npm run -s fraud -- status CLAIM_ID CHALLENGER_ADDRESS`. The relayer computes the state at `lo + (hi - lo) / 2` rounded down with `trace.lua state` and posts it using `fraud -- midpoint CLAIM_ID CHALLENGER_ADDRESS STATE`. The challenger independently replays that index and submits `fraud -- left CLAIM_ID` if the states differ or `fraud -- right CLAIM_ID` if they match. Once the interval contains one step, run the following command with the interval’s `lo` index.
+
+```sh
+lua5.4 verifier/trace.lua witness build/randomx-machine input.bin LO > witness.json
+npm run -s fraud -- prove CLAIM_ID CHALLENGER_ADDRESS witness.json
+```
+
+Any account can resolve a missed turn with `fraud -- timeout CLAIM_ID CHALLENGER_ADDRESS` or settle an unchallenged or successfully defended claim with `fraud -- settle CLAIM_ID work.json`. A challenger whose game was still open when a separate challenge rejected the claim can recover its deposit with `fraud -- refund CLAIM_ID`. Use `fraud -- unstake AMOUNT_IN_BNB` to unlock unused signer stake into withdrawal credit and `fraud -- withdraw RECIPIENT` to collect funds.
+
 
 ## Checkpoints and emergency mining control
 
